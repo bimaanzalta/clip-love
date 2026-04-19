@@ -17,7 +17,7 @@ import { exportHooksAsJson, exportHookAsScript, copyToClipboard, hookToClipboard
 import { useQueue } from '@/lib/use-queue';
 import { analyzeUrl, exportClipsVideo, triggerBlobDownload } from '@/lib/api';
 import type { HookSuggestion } from '@/types';
-import type { AnalyzeProject, AnalyzeStats } from '@/lib/api';
+import type { AnalyzeProject, AnalyzeStats, ClipFormat } from '@/lib/api';
 
 const sortOptions = ['score', 'time'] as const;
 type SortKey = (typeof sortOptions)[number];
@@ -51,9 +51,11 @@ export default function EditorPage() {
   const [selectedId, setSelectedId] = useState<string>('');
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<SortKey>('score');
+  const [shortsFilter, setShortsFilter] = useState(false);
   const [reranking, setReranking] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState('');
+  const [clipFormat, setClipFormat] = useState<ClipFormat>('landscape');
 
   useEffect(() => {
     const session = loadSession();
@@ -73,11 +75,12 @@ export default function EditorPage() {
   const title = project?.title ?? 'Founder on raising their first million';
 
   const sorted = useMemo(() => {
-    const copy = [...hooks];
+    let copy = [...hooks];
+    if (shortsFilter) copy = copy.filter((h) => h.end - h.start <= 58);
     return sort === 'score'
       ? copy.sort((a, b) => b.score - a.score)
       : copy.sort((a, b) => a.start - b.start);
-  }, [hooks, sort]);
+  }, [hooks, sort, shortsFilter]);
 
   const selected = hooks.find((h) => h.id === selectedId) ?? hooks[0];
   const currentTime = selected?.start ?? 0;
@@ -169,7 +172,7 @@ export default function EditorPage() {
         end: h.end,
         title: h.title ?? h.hookText.slice(0, 60),
       }));
-      const { blob, filename } = await exportClipsVideo(project.url, clips, setExportStatus);
+      const { blob, filename } = await exportClipsVideo(project.url, clips, setExportStatus, clipFormat);
       triggerBlobDownload(blob, filename);
       toast(`Downloaded: ${filename}`, 'success');
     } catch (err) {
@@ -199,6 +202,23 @@ export default function EditorPage() {
                 {stats?.rerankerUsed ? 'LLM reranked' : 'Rule-based'}
               </Badge>
             )}
+            <div className="flex items-center gap-1 rounded-full border border-white/5 bg-bg-raised/60 p-1 text-[11px]">
+              {(['landscape', 'portrait-letterbox', 'portrait-crop'] as ClipFormat[]).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => setClipFormat(fmt)}
+                  title={{ landscape: 'Landscape 16:9', 'portrait-letterbox': 'Portrait + bar hitam (9:16)', 'portrait-crop': 'Portrait crop center (9:16)' }[fmt]}
+                  className={
+                    fmt === clipFormat
+                      ? 'rounded-full bg-white/10 px-2.5 py-1 text-white'
+                      : 'rounded-full px-2.5 py-1 text-white/50 hover:text-white'
+                  }
+                >
+                  {{ landscape: '16:9', 'portrait-letterbox': '9:16 ▣', 'portrait-crop': '9:16 ✂' }[fmt]}
+                </button>
+              ))}
+            </div>
             <NeonButton
               tone="cyan"
               variant="outline"
@@ -325,6 +345,18 @@ export default function EditorPage() {
                 className="text-[11px] text-white/40 hover:text-white/70 transition-colors"
               >
                 {checkedIds.size === sorted.length && sorted.length > 0 ? 'Deselect all' : 'Select all'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShortsFilter((v) => !v)}
+                className={`flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] transition-colors ${
+                  shortsFilter
+                    ? 'border-neon-purple/50 bg-neon-purple/10 text-neon-purple'
+                    : 'border-white/10 text-white/40 hover:text-white/70'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${shortsFilter ? 'bg-neon-purple' : 'bg-white/20'}`} />
+                ≤58s
               </button>
               <div className="flex items-center gap-1 rounded-full border border-white/5 bg-bg-raised/60 p-1 text-[11px]">
                 {sortOptions.map((option) => (

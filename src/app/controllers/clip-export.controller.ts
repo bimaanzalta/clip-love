@@ -13,7 +13,7 @@ import type { Logger } from '../../modules/hook-detection';
 
 export const createClipExportController = (logger: Logger) => ({
   exportClips: async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const { url, clips } =
+    const { url, clips, format = 'landscape' } =
       (req as RequestWithValidatedBody<ClipExportRequest>).validatedBody;
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -29,7 +29,7 @@ export const createClipExportController = (logger: Logger) => ({
       const clipsDir = join(jobDir, 'clips');
       const results = await cutAllClips(sourceFile, clipsDir, clips, (done, total) => {
         logger.info(`Cut ${done}/${total} clips`, { jobId });
-      });
+      }, format);
 
       logger.info('All clips cut', { jobId, count: results.length });
 

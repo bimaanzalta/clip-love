@@ -5,6 +5,8 @@ import ffmpeg from 'fluent-ffmpeg';
 
 export const TMP_DIR = '/tmp/cliplove';
 
+export type ClipFormat = 'landscape' | 'portrait-letterbox' | 'portrait-crop';
+
 export interface ClipSpec {
   id: string;
   start: number;
@@ -115,20 +117,51 @@ export async function downloadVideo(url: string, jobDir: string): Promise<string
   );
 }
 
+// 9:16 portrait at 1080×1920
+const PORTRAIT_LETTERBOX_FILTER =
+  'scale=1080:1920:force_original_aspect_ratio=decrease,' +
+  'pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,setsar=1';
+
+const PORTRAIT_CROP_FILTER =
+  'crop=ih*9/16:ih,scale=1080:1920,setsar=1';
+
+const ENCODE_OPTS = [
+  '-c:v', 'libx264',
+  '-crf', '22',
+  '-preset', 'fast',
+  '-c:a', 'aac',
+  '-ar', '44100',
+  '-movflags', '+faststart',
+];
+
 export async function cutClip(
   sourceFile: string,
   outDir: string,
   spec: ClipSpec,
+  format: ClipFormat = 'landscape',
 ): Promise<CutResult> {
   ensureDir(outDir);
   const filename = `${safeFilename(spec.title)}_${spec.id}.mp4`;
   const outPath = join(outDir, filename);
 
   await new Promise<void>((resolve, reject) => {
-    ffmpeg(sourceFile)
+    let cmd = ffmpeg(sourceFile)
       .setStartTime(spec.start)
-      .setDuration(spec.end - spec.start)
-      .outputOptions(['-c copy', '-avoid_negative_ts make_zero'])
+      .setDuration(spec.end - spec.start);
+
+    if (format === 'portrait-letterbox') {
+      cmd = cmd
+        .videoFilter(PORTRAIT_LETTERBOX_FILTER)
+        .outputOptions(ENCODE_OPTS);
+    } else if (format === 'portrait-crop') {
+      cmd = cmd
+        .videoFilter(PORTRAIT_CROP_FILTER)
+        .outputOptions(ENCODE_OPTS);
+    } else {
+      cmd = cmd.outputOptions(['-c copy', '-avoid_negative_ts make_zero']);
+    }
+
+    cmd
       .output(outPath)
       .on('end', () => resolve())
       .on('error', (err: Error) => reject(new Error(`ffmpeg: ${err.message}`)))
@@ -143,10 +176,11 @@ export async function cutAllClips(
   outDir: string,
   specs: ClipSpec[],
   onProgress?: (done: number, total: number) => void,
+  format: ClipFormat = 'landscape',
 ): Promise<CutResult[]> {
   const results: CutResult[] = [];
   for (let i = 0; i < specs.length; i++) {
-    const result = await cutClip(sourceFile, outDir, specs[i]!);
+    const result = await cutClip(sourceFile, outDir, specs[i]!, format);
     results.push(result);
     onProgress?.(i + 1, specs.length);
   }

@@ -38,6 +38,8 @@ export default function DashboardPage() {
   const [step, setStep] = useState<ProcessStep>('idle');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
+  const [maxResults, setMaxResults] = useState(10);
+  const [shortsMode, setShortsMode] = useState(false);
 
   useEffect(() => {
     healthCheck().then(setBackendOnline);
@@ -61,7 +63,7 @@ export default function DashboardPage() {
       }
 
       setStep('analyzing');
-      const result = await analyzeUrl(url, { maxResults: 6 });
+      const result = await analyzeUrl(url, { maxResults, shortsMode });
 
       setStep('reranking');
       // brief pause so the reranking step is visible
@@ -137,6 +139,40 @@ export default function DashboardPage() {
       />
 
       <UrlInput onSubmit={handleGenerate} loading={loading} />
+
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/5 bg-bg-raised/40 px-5 py-3 backdrop-blur-xl">
+        <span className="text-[10px] uppercase tracking-[0.2em] text-white/40">Options</span>
+        <div className="flex items-center gap-3">
+          <label className="text-xs text-white/50">Max clips</label>
+          <div className="flex items-center gap-2">
+            <input
+              type="range"
+              min={3}
+              max={30}
+              value={maxResults}
+              onChange={(e) => setMaxResults(Number(e.target.value))}
+              className="h-1 w-28 cursor-pointer accent-neon-pink"
+            />
+            <span className="w-6 text-right font-mono text-xs text-white/70">{maxResults}</span>
+          </div>
+        </div>
+        <div className="h-4 w-px bg-white/10" />
+        <button
+          type="button"
+          onClick={() => setShortsMode((v) => !v)}
+          className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors ${
+            shortsMode
+              ? 'border-neon-purple/50 bg-neon-purple/10 text-neon-purple'
+              : 'border-white/10 text-white/40 hover:border-white/20 hover:text-white/70'
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${shortsMode ? 'bg-neon-purple animate-pulse' : 'bg-white/20'}`} />
+          Shorts mode ≤58s
+        </button>
+        {shortsMode && (
+          <span className="text-[10px] text-white/40">Windowing diset ke maks 58 detik, cocok untuk Shorts/Reels/TikTok</span>
+        )}
+      </div>
 
       {loading && step !== 'idle' && (
         <div className="glass-panel animate-fade-in flex flex-col gap-4 rounded-2xl p-6">

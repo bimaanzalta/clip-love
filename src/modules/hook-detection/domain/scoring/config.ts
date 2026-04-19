@@ -36,8 +36,8 @@ export interface ScoringConfig {
 export const defaultScoringConfig: ScoringConfig = {
   windowing: {
     minSeconds: 15,
-    maxSeconds: 60,
-    preferredSeconds: 35,
+    maxSeconds: 90,
+    preferredSeconds: 45,
     strideSeconds: 12,
     expandBeforeSeconds: 1.5,
     expandAfterSeconds: 2,
@@ -59,27 +59,45 @@ export const defaultScoringConfig: ScoringConfig = {
     pronounLead: 1.2,
   },
   thresholds: {
-    minCandidateScore: 3.5,
-    maxCandidatesForRerank: 12,
-    finalTopK: 5,
+    minCandidateScore: 3.0,
+    maxCandidatesForRerank: 25,
+    finalTopK: 10,
     minWordsPerSecond: 1.6,
+  },
+};
+
+export const shortsScoringConfig: Partial<ScoringConfig> = {
+  windowing: {
+    minSeconds: 15,
+    maxSeconds: 58,
+    preferredSeconds: 30,
+    strideSeconds: 8,
+    expandBeforeSeconds: 1,
+    expandAfterSeconds: 1.5,
+    mergeGapSeconds: 2,
+    mergeOverlapRatio: 0.5,
   },
 };
 
 export interface ScoringConfigOverrides {
   readonly maxCandidatesForRerank?: number;
   readonly finalTopK?: number;
+  readonly shortsMode?: boolean;
 }
 
 export const buildScoringConfig = (
   overrides: ScoringConfigOverrides = {},
 ): ScoringConfig => {
+  const base = overrides.shortsMode
+    ? { ...defaultScoringConfig, windowing: { ...shortsScoringConfig.windowing! } }
+    : defaultScoringConfig;
+
   const thresholds = {
-    ...defaultScoringConfig.thresholds,
+    ...base.thresholds,
     ...(overrides.maxCandidatesForRerank !== undefined && {
       maxCandidatesForRerank: overrides.maxCandidatesForRerank,
     }),
     ...(overrides.finalTopK !== undefined && { finalTopK: overrides.finalTopK }),
   };
-  return { ...defaultScoringConfig, thresholds };
+  return { ...base, thresholds };
 };

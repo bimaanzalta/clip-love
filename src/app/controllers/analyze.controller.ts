@@ -8,7 +8,7 @@ import { pickTranscript } from '../fixtures/demo-transcripts';
 export const createAnalyzeController = (detectHooks: DetectHooks) => ({
   analyze: async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { url, contentType, maxResults } =
+      const { url, contentType, maxResults, shortsMode } =
         (req as RequestWithValidatedBody<AnalyzeRequest>).validatedBody;
 
       const isYoutube = Boolean(extractVideoId(url));
@@ -44,7 +44,8 @@ export const createAnalyzeController = (detectHooks: DetectHooks) => ({
       const result = await detectHooks({
         transcriptSegments: segments,
         contentType: contentType ?? (isYoutube ? 'video' : 'podcast'),
-        maxResults: maxResults ?? 5,
+        maxResults: maxResults ?? 10,
+        shortsMode,
       });
 
       res.status(200).json({

@@ -49,7 +49,7 @@ export interface DetectHooksResponse {
 
 export async function analyzeUrl(
   url: string,
-  options?: { contentType?: string; maxResults?: number },
+  options?: { contentType?: string; maxResults?: number; shortsMode?: boolean },
 ): Promise<AnalyzeResponse> {
   const body = await apiFetch<{ data: AnalyzeResponse }>('/api/projects/analyze', {
     method: 'POST',
@@ -78,6 +78,8 @@ export async function healthCheck(): Promise<boolean> {
   }
 }
 
+export type ClipFormat = 'landscape' | 'portrait-letterbox' | 'portrait-crop';
+
 export interface ClipExportSpec {
   id: string;
   start: number;
@@ -90,13 +92,14 @@ export async function exportClipsVideo(
   url: string,
   clips: ClipExportSpec[],
   onProgress?: (msg: string) => void,
+  format: ClipFormat = 'landscape',
 ): Promise<{ blob: Blob; filename: string }> {
   onProgress?.('Downloading video from source…');
 
   const res = await fetch(`${BASE}/api/clips/export`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, clips }),
+    body: JSON.stringify({ url, clips, format }),
   });
 
   if (!res.ok) {

@@ -2,6 +2,7 @@ import { ValidationError } from '../../../shared/errors';
 import { clamp, round } from '../../../shared/math';
 import { buildRuleBasedCandidates } from '../domain/candidate-pipeline';
 import type { ScoringConfig } from '../domain/scoring/config';
+import { buildScoringConfig } from '../domain/scoring/config';
 import type { HookClipCandidate } from '../domain/types';
 import type {
   HookReranker,
@@ -26,8 +27,12 @@ export const createDetectHooks = (deps: DetectHooksDeps): DetectHooks => {
   return async (input) => {
     guardInput(input);
 
-    const { config, reranker, logger } = deps;
+    const { reranker, logger } = deps;
     const segments = input.transcriptSegments;
+
+    const config = input.shortsMode
+      ? buildScoringConfig({ shortsMode: true })
+      : deps.config;
 
     const candidates = buildRuleBasedCandidates(segments, config);
     logger.info('rule candidates produced', { count: candidates.length });

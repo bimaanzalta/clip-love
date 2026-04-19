@@ -19,7 +19,8 @@ export const detectHooksRequestSchema = z.object({
     .min(1, 'transcriptSegments cannot be empty')
     .max(5000),
   contentType: z.string().min(1).max(120).optional(),
-  maxResults: z.number().int().positive().max(50).optional(),
+  maxResults: z.number().int().positive().max(100).optional(),
+  shortsMode: z.boolean().optional(),
 });
 
 export type DetectHooksRequest = z.infer<typeof detectHooksRequestSchema>;

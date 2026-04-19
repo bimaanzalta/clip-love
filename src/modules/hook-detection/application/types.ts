@@ -4,6 +4,7 @@ export interface DetectHooksInput {
   readonly transcriptSegments: readonly TranscriptSegment[];
   readonly contentType?: string;
   readonly maxResults?: number;
+  readonly shortsMode?: boolean;
 }
 
 export interface DetectHooksOutput {
